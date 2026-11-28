@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Règles de sécurité TUSMON.
+// Déploiement : `npx firebase-tools deploy --only firestore` (ou copier-coller dans la console Firebase).
+// Admin : créer à la main un document vide `admins/{votre UID}` dans la console.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Alignés sur src/sanitize.js
+    function validHandle(h) {
+      return h is string && h.matches('^(@[A-Za-z0-9_]{1,20}|Joueur)$');
+    }
+
+    function validPhoto(p) {
+      return p == null
+        || (p is string && p.size() < 500 && p.matches('^https://[a-z0-9]+\\.twimg\\.com/[A-Za-z0-9_./%-]+$'));
+    }
+
+    // 48 h, aligné sur MAX_DURATION_MS (src/constants.js)
+    function validDuration(d) {
+      return d is number && d >= 0 && d < 172800000;
+    }
+
+    function validDaily(d) {
+      return d.keys().hasOnly(['handle', 'photoURL', 'won', 'attempts', 'duration', 'timestamp'])
+        && d.keys().hasAll(['handle', 'won', 'attempts', 'duration', 'timestamp'])
+        && validHandle(d.handle)
+        && validPhoto(d.get('photoURL', null))
+        && d.won is bool
+        && d.attempts is int && d.attempts >= 1 && d.attempts <= 6
+        && validDuration(d.duration)
+        && d.timestamp == request.time;
+    }
+
+    function validWeekly(d) {
+      return d.keys().hasOnly(['handle', 'photoURL', 'streak', 'duration', 'totalAttempts', 'timestamp'])
+        && d.keys().hasAll(['handle', 'streak', 'duration', 'totalAttempts', 'timestamp'])
+        && validHandle(d.handle)
+        && validPhoto(d.get('photoURL', null))
+        && d.streak is int && d.streak >= 1 && d.streak <= 2000
+        && d.totalAttempts is int && d.totalAttempts >= d.streak && d.totalAttempts <= d.streak * 6
+        && validDuration(d.duration)
+        && d.timestamp == request.time;
+    }
+
+    // Chaque utilisateur peut seulement vérifier s'il est admin ; personne n'écrit depuis le client.
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    // Un score par joueur et par jour, jamais modifiable (seul l'admin peut le supprimer).
+    match /daily_scores/{day}/players/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && validDaily(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Meilleure endurance de la semaine : on ne peut que l'améliorer.
+    match /weekly_streaks/{week}/players/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && validWeekly(request.resource.data);
+      allow update: if isOwner(uid)
+        && validWeekly(request.resource.data)
+        && request.resource.data.streak > resource.data.streak;
+      allow delete: if isAdmin();
+    }
+
+    // Tout le reste est fermé.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -2,8 +2,11 @@
 config.js
 .env
 
+# Dépendances et artefacts de test
+node_modules/
+test-results/
+playwright-report/
+
 # Fichiers systèmes
 .DS_Store
 Thumbs.db
-
- 

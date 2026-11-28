@@ -1,209 +1,243 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TUSMON</title>
-    
-    <link rel="icon" href="./ressources/favicon.ico" type="image/x-icon">
-    <link rel="apple-touch-icon" href="./ressources/ios-icon.png">
-    
-    <link rel="stylesheet" href="index.css">
-</head>
-<body>
- 
-    <h1 onclick="handleLogoClick()" title="Retour au menu">TUS<span class="white-text">MON</span></h1>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="TUSMON : devinez le Pokémon du jour en 6 essais." />
+        <meta name="theme-color" content="#121213" />
+        <title>TUSMON</title>
 
-    <div id="status-area">Chargement du Pokédex...</div>
+        <link rel="icon" href="./ressources/favicon.ico" type="image/x-icon" />
+        <link rel="apple-touch-icon" href="./ressources/ios-icon.png" />
+        <link rel="stylesheet" href="index.css" />
 
-    <div id="menu-screen">
-        <div id="menu-layout-grid">
-            
-            <div class="layout-column col-left">
-                <div id="leaderboard-section" class="menu-card">
-                    <div id="auth-section">
-                        <button id="btn-twitter-login" class="menu-btn">
-                            Se connecter avec Twitter
+        <!-- Généré au build (build-config.js) ; définit firebaseConfig. Absent = mode hors ligne. -->
+        <script src="config.js"></script>
+        <script type="module" src="src/main.js"></script>
+    </head>
+    <body>
+        <header class="site-header">
+            <h1 class="logo">
+                <button id="logo-btn" class="logo__btn" type="button" title="Retour au menu">
+                    TUS<span class="logo__accent">MON</span>
+                </button>
+            </h1>
+        </header>
+
+        <main id="main">
+            <p id="status-area" class="status-area" role="status">Chargement du Pokédex…</p>
+
+            <!-- ========== MENU ========== -->
+            <div id="menu-screen" class="screen" hidden>
+                <div class="menu-grid">
+                    <div class="menu-col menu-col--left">
+                        <section class="card" aria-labelledby="daily-lb-title">
+                            <div id="auth-section" class="auth">
+                                <button id="btn-twitter-login" class="btn btn-twitter btn-block" type="button" hidden>
+                                    Se connecter avec Twitter
+                                </button>
+                                <p id="auth-offline" class="text-muted text-small" hidden>
+                                    Classements et connexion indisponibles pour le moment.
+                                </p>
+                                <p id="user-info" class="user-info" hidden></p>
+                                <button id="btn-logout" class="link-btn" type="button" hidden>Se déconnecter</button>
+                            </div>
+
+                            <hr class="separator" />
+
+                            <h2 id="daily-lb-title" class="card__title">Classement du jour</h2>
+                            <p id="leaderboard-date" class="card__subtitle"></p>
+                            <div id="leaderboard-container" class="leaderboard"></div>
+
+                            <hr class="separator" />
+
+                            <h2 class="card__title card__title--gold">Top Endurance (hebdo)</h2>
+                            <p id="weekly-date" class="card__subtitle"></p>
+                            <div id="weekly-leaderboard-container" class="leaderboard"></div>
+                        </section>
+                    </div>
+
+                    <div class="menu-col menu-col--center">
+                        <section class="card card--mode" aria-labelledby="mode-daily-title">
+                            <h2 id="mode-daily-title" class="card__title">Défi quotidien</h2>
+                            <p class="card__text">Le même Pokémon pour tout le monde !</p>
+                            <button id="btn-daily-start" class="btn btn-brand btn-block" type="button" disabled>
+                                Chargement…
+                            </button>
+                        </section>
+
+                        <section class="card card--mode" aria-labelledby="mode-streak-title">
+                            <h2 id="mode-streak-title" class="card__title">Défi Endurance</h2>
+                            <p class="card__text">Un essai par jour.<br />Enchaîne les victoires sans perdre !</p>
+                            <button id="btn-streak-start" class="btn btn-streak btn-block" type="button" disabled>
+                                Chargement…
+                            </button>
+                        </section>
+
+                        <section class="card card--mode" aria-labelledby="mode-random-title">
+                            <h2 id="mode-random-title" class="card__title">Mode aléatoire</h2>
+                            <fieldset class="gen-fieldset">
+                                <legend class="card__text">Sélectionnez les générations :</legend>
+                                <button id="btn-toggle-gens" class="mini-btn" type="button">
+                                    Tout cocher / décocher
+                                </button>
+                                <div id="gen-filters" class="gen-filters"></div>
+                            </fieldset>
+                            <button id="btn-random-start" class="btn btn-primary btn-block" type="button" disabled>
+                                Jouer en aléatoire
+                            </button>
+                        </section>
+
+                        <details class="card how-to">
+                            <summary class="how-to__summary">Comment jouer ?</summary>
+                            <ul class="how-to__list">
+                                <li>Trouvez le Pokémon en 6 essais. La première lettre est donnée.</li>
+                                <li>Chaque essai doit être un Pokémon existant commençant par cette lettre.</li>
+                                <li>
+                                    <span class="legend legend--correct">Rouge</span> : lettre bien placée,
+                                    <span class="legend legend--present">jaune</span> : présente ailleurs,
+                                    <span class="legend legend--absent">gris</span> : absente.
+                                </li>
+                                <li>Indices : stade après 2 essais, type après 3, génération après 4.</li>
+                                <li>
+                                    Endurance : une tentative par jour. Quitter avant votre premier essai annule la
+                                    partie sans pénalité ; ensuite la progression est sauvegardée.
+                                </li>
+                            </ul>
+                        </details>
+                    </div>
+
+                    <div class="menu-col menu-col--right">
+                        <section id="admin-section" class="card card--admin" aria-labelledby="admin-card-title" hidden>
+                            <h2 id="admin-card-title" class="card__title card__title--gold">Administration</h2>
+                            <p class="card__text">Gestion du jeu et des scores.</p>
+                            <button id="btn-admin-panel" class="btn btn-admin btn-block" type="button">
+                                Ouvrir le panel
+                            </button>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== JEU ========== -->
+            <section id="game-area" class="screen game" aria-labelledby="mode-badge" hidden>
+                <div class="info-bar">
+                    <h2 id="mode-badge" class="badge" tabindex="-1"></h2>
+                    <div id="ingame-timer-display" class="timer" hidden></div>
+                    <div id="ingame-score-display" class="streak-score" hidden></div>
+
+                    <div class="hint-box">
+                        <button id="hint-gen" class="hint-tag" type="button" aria-expanded="false" hidden>
+                            <span class="hint-label">Gén :</span><span id="val-gen" class="hint-value"></span>
                         </button>
-                        <p id="user-info" style="display:none;"></p>
-                        
-                        <div id="btn-logout" onclick="logout()" style="display:none; cursor:pointer; color:#888; font-size:0.75rem; text-decoration:underline; margin-top:8px; text-align:center;">
-                            Se déconnecter
+                        <div id="hint-stage" class="hint-tag" hidden>
+                            <span class="hint-label">Stade :</span><span id="val-stage" class="hint-value"></span>
+                        </div>
+                        <div id="hint-type" class="hint-tag" hidden>
+                            <span class="hint-label">Type :</span><span id="val-type" class="hint-value"></span>
                         </div>
                     </div>
-
-                    <div class="leaderboard-separator"></div>
-
-                    <div class="menu-title">Classement du Jour 🏆</div>
-                    <div id="leaderboard-date" style="text-align:center; font-size:0.85rem; color:#888; margin-bottom:2px; margin-top:-5px; font-style: italic;"></div>
-
-                    <div id="leaderboard-container">
-                        <p style="text-align:center; color:#666; font-size:0.8rem;">Chargement...</p>
-                    </div>
-
-                    <div class="leaderboard-separator"></div>
-
-                    <div class="menu-title" style="margin-top: 15px; font-size: 1.1rem; color: #f0b230;">Top Endurance (Hebdo) 🔥</div>
-                    <div id="weekly-date" style="text-align:center; font-size:0.8rem; color:#888; margin-bottom:5px; font-style: italic;"></div>
-
-                    <div id="weekly-leaderboard-container">
-                        <p style="text-align:center; color:#666; font-size:0.8rem;">Chargement...</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="layout-column col-center" style="gap: 15px;">
-                
-                <div class="menu-card" style="padding: 15px; gap: 8px;">
-                    <div class="menu-section-inner" style="gap: 5px;">
-                        <div class="menu-title" style="margin-bottom: 2px;">Défi Quotidien</div>
-                        <p style="text-align:center; margin:0 0 8px; color:#aaa; font-size:0.85rem;">Le même Pokémon pour tout le monde !</p>
-                        <button id="btn-daily-start" class="menu-btn daily" onclick="startDailyGame()">JOUER AU POKÉMON DU JOUR</button>
-                    </div>
                 </div>
 
-                <div class="menu-card" style="padding: 15px; gap: 8px;">
-                    <div class="menu-section-inner" style="gap: 5px;">
-                        <div class="menu-title" style="margin-bottom: 2px;">Défi Endurance</div>
-                        <p style="text-align:center; margin:0; color:#aaa; font-size:0.85rem;">Un essai par jour. <br> Enchaîne les victoires sans perdre !</p>
-                        
-                        <div style="display:flex; justify-content:center; min-height: 0;">
-                            <span id="streak-counter" style="display:none; font-size: 0.85rem; padding: 2px 8px;">Endurance actuelle : 0</span>
+                <div id="board" class="board" role="group" aria-label="Grille de jeu"></div>
+
+                <img id="pokemon-result-image" class="result-image" alt="" width="150" height="150" hidden />
+
+                <p id="message" class="message" role="status" aria-live="polite"></p>
+
+                <section id="streak-summary" class="card summary" aria-labelledby="summary-title" hidden>
+                    <h3 id="summary-title" class="card__title">Endurance terminée</h3>
+                    <dl class="summary__stats">
+                        <div>
+                            <dt>Score</dt>
+                            <dd id="summary-score"></dd>
                         </div>
-
-                        <button id="btn-streak-start" class="menu-btn streak" onclick="startStreakGame()">DÉMARRER L'ENDURANCE</button>
-                    </div>
-                </div>
-
-                <div class="menu-card" style="padding: 15px; gap: 8px;">
-                    <div class="menu-section-inner" style="gap: 5px;">
-                        <div class="menu-title" style="margin-bottom: 2px;">Mode Aléatoire</div>
-                        <p style="text-align:center; margin:0 0 5px; color:#aaa; font-size:0.85rem;">Sélectionnez les générations :</p>
-                        
-                        <div style="text-align: center; margin-bottom: 5px;">
-                            <button class="mini-btn" onclick="selectAllGens()" style="font-size: 0.75rem; padding: 2px 6px;">Tout cocher</button>
+                        <div>
+                            <dt>Essais moy.</dt>
+                            <dd id="summary-avg"></dd>
                         </div>
+                        <div>
+                            <dt>Temps</dt>
+                            <dd id="summary-time"></dd>
+                        </div>
+                    </dl>
+                    <p class="card__text">Revenez demain pour une nouvelle endurance.</p>
+                </section>
 
-                        <div id="gen-filters" style="margin-bottom: 8px; gap: 6px;"></div> 
-                        <button class="menu-btn random" onclick="startRandomGame()">JOUER EN ALÉATOIRE</button>
+                <div id="keyboard-cont" class="keyboard" role="group" aria-label="Clavier"></div>
+
+                <div class="controls">
+                    <div class="controls__row">
+                        <button id="menu-return-btn" class="btn btn-neutral" type="button">Menu</button>
+                        <button id="validate-btn" class="btn btn-primary" type="button">Valider</button>
+                        <button id="share-btn" class="btn btn-twitter" type="button" hidden>
+                            Partager sur Twitter
+                        </button>
+                        <button id="next-streak-btn" class="btn btn-gold" type="button" hidden>
+                            Pokémon suivant →
+                        </button>
+                        <button id="restart-btn" class="btn btn-primary" type="button" hidden>Rejouer</button>
+                    </div>
+                    <div class="controls__row">
+                        <button id="giveup-btn" class="btn btn-danger btn-small" type="button">Abandonner</button>
                     </div>
                 </div>
+            </section>
 
-            </div>
+            <!-- ========== ADMIN ========== -->
+            <section id="admin-screen" class="screen" aria-labelledby="admin-title" hidden>
+                <div class="card card--admin admin-panel">
+                    <h2 id="admin-title" class="card__title card__title--gold">Administration</h2>
+                    <p class="card__text">
+                        Connecté en tant que <strong id="admin-handle" class="text-brand"></strong><br />
+                        <span class="text-small">UID : <code id="admin-uid"></code></span>
+                    </p>
 
-            <div class="layout-column col-right">
-                <div id="admin-section" class="menu-card admin-highlight" style="display:none;">
-                    <div class="menu-section-inner">
-                        <div class="menu-title" style="color: #ffd700;">Administration</div>
-                        <p style="text-align:center; color:#aaa; font-size:0.8rem; margin-bottom:10px;">Gestion du jeu et des scores.</p>
-                        <button id="btn-admin-panel" class="menu-btn admin-btn" onclick="showAdminPanel()">OUVRIR LE PANEL 🛠️</button>
-                    </div>
+                    <form id="admin-test-form" class="admin-form">
+                        <h3 class="card__subtitle-strong">Zone de test</h3>
+                        <label for="admin-poke-id" class="card__text">Lancer une partie avec un ID de Pokémon</label>
+                        <input id="admin-poke-id" class="input" type="number" min="1" inputmode="numeric" required />
+                        <button class="btn btn-gold btn-block" type="submit">Lancer le test</button>
+                    </form>
+
+                    <form id="admin-reset-form" class="admin-form">
+                        <h3 class="card__subtitle-strong">Gestion joueurs</h3>
+                        <label for="admin-reset-uid" class="card__text">
+                            Autoriser un joueur à rejouer (supprime son score du jour)
+                        </label>
+                        <input
+                            id="admin-reset-uid"
+                            class="input"
+                            type="text"
+                            autocomplete="off"
+                            spellcheck="false"
+                            required
+                        />
+                        <button class="btn btn-danger btn-block" type="submit">Réinitialiser le joueur</button>
+                    </form>
+
+                    <button id="btn-admin-close" class="btn btn-neutral btn-block" type="button">Retour au menu</button>
                 </div>
-            </div>
+            </section>
+        </main>
 
+        <div id="gen-popup" class="gen-popup" hidden>
+            <img id="gen-img" alt="" />
         </div>
-    </div>
 
-    <div id="gen-popup">
-        <img id="gen-img" src="" alt="Image Génération">
-    </div>
-
-    <div id="game-area">
-        <div id="info-bar">
-            <div id="mode-badge">POKÉMON DU JOUR</div>
-            
-            <div id="ingame-timer-display"></div>
-            <div id="ingame-score-display"></div>
-            
-            <div id="hint-box">
-                <div id="hint-gen" class="hint-tag" onmouseenter="showGenPopup()" onmouseleave="hideGenPopup()">
-                    <span class="hint-label" id="lbl-gen">GÉN:</span><span class="hint-value" id="val-gen"></span>
+        <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-message">
+            <form method="dialog">
+                <p id="confirm-message" class="dialog__message"></p>
+                <div class="dialog__actions">
+                    <button id="confirm-cancel" class="btn btn-neutral" value="cancel">Annuler</button>
+                    <button id="confirm-ok" class="btn btn-primary" value="confirm">Confirmer</button>
                 </div>
-                <div id="hint-stage" class="hint-tag"><span class="hint-label">STADE:</span><span class="hint-value" id="val-stage"></span></div>
-                <div id="hint-type" class="hint-tag"><span class="hint-label">TYPE:</span><span class="hint-value" id="val-type"></span></div>
-            </div>
-        </div>
+            </form>
+        </dialog>
 
-        <div id="board"></div>
-        
-        <img id="pokemon-result-image" src="" alt="Pokémon">
-        
-        <div id="message"></div>
-        
-        <div id="keyboard-cont"></div>
-        
-        <div id="controls">
-            <div class="controls-row">
-                <button id="menu-return-btn" class="action-btn" onclick="showMenu()">Menu</button>
-                <button id="validate-btn" class="action-btn" onclick="checkGuess()">Valider</button>
-                <button id="share-btn" class="action-btn" onclick="shareDailyResult()">Partager sur Twitter</button>
-                
-                <button id="next-streak-btn" class="action-btn" onclick="nextStreakLevel()" style="display:none;">Pokémon Suivant ➡</button>
-                
-                <button id="restart-btn" class="action-btn" onclick="restartCurrentMode()">Rejouer</button>
-            </div>
+        <div id="toast-region" class="toast-region" aria-live="polite"></div>
+        <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
 
-            <div class="controls-row secondary">
-                <button id="giveup-btn" class="action-btn" onclick="giveUp()">Abandonner</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="admin-screen" style="display:none;">
-        <h1 onclick="closeAdminPanel()" style="cursor:pointer; margin-bottom: 20px;" title="Retour au menu principal">
-            TUS<span class="white-text">MON</span>
-            <span style="display:block; font-size: 1rem; color: #888; letter-spacing: 5px; margin-top: -5px; text-transform: uppercase;">ADMINISTRATION</span>
-        </h1>
-
-        <div class="menu-card admin-popup-card">
-            <div class="menu-section">
-                <div class="menu-title">Connexion</div>
-                <p style="text-align:center; color:#ddd; margin:0;">
-                    Connecté en tant que :<br> 
-                    <strong style="color:var(--correct); font-size:1.1rem;">@suedlemot</strong>
-                </p>
-            </div>
-
-            <div class="menu-section" style="border-top: 1px solid #333; margin-top: 15px; padding-top: 15px;">
-                <div class="menu-title" style="color: #f0b230;">Zone de Test</div>
-                <p style="text-align:center; font-size:0.85rem; color:#aaa; margin-bottom:10px;">
-                    Lancer une partie avec un ID spécifique
-                </p>
-                
-                <input type="number" id="admin-poke-id" class="admin-input" placeholder="Entrer ID Pokémon">
-                
-                <button class="menu-btn" onclick="startTestGame()" style="background-color: #f0b230; color: #000;">
-                    LANCER LE TEST
-                </button>
-            </div>
-
-            <div class="menu-section" style="border-top: 1px solid #333; margin-top: 15px; padding-top: 15px;">
-                <div class="menu-title">Gestion Joueurs</div>
-                <p style="text-align:center; font-size:0.85rem; color:#aaa; margin-bottom:10px;">
-                    Autoriser un joueur à rejouer (Supprime son score du jour)
-                </p>
-                
-                <input type="text" id="admin-reset-uid" class="admin-input" placeholder="Coller l'UID du joueur">
-                
-                <button class="menu-btn" onclick="resetPlayerDaily()" style="background-color: #d9534f;">
-                    RÉINITIALISER JOUEUR ↺
-                </button>
-            </div>
-
-            <div class="menu-section" style="margin-top: 20px;">
-                <button class="action-btn" onclick="closeAdminPanel()" style="width:100%; background-color: var(--btn-neutral);">
-                    RETOUR AU MENU PRINCIPAL
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-
-    <script src="config.js"></script>
-    <script src="script.js"></script>
-
-</body>
+        <noscript><p class="status-area">TUSMON nécessite JavaScript.</p></noscript>
+    </body>
 </html>
